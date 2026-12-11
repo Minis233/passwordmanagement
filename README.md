@@ -5,17 +5,17 @@
 ## 功能
 
 - 密码生成
-  - 长度 3–64，滑块 + 数字框双向同步
-  - 小写 / 大写 / 数字 / 特殊符号四类，至少选 1 类，强制每类至少出现一次后 Fisher–Yates 洗牌
-  - 可选「排除易混淆字符」（`0 O o 1 l I` `` ` ``）
-  - 实时 Shannon 熵密码强度条（弱 / 一般 / 强 / 非常强）
-  - 一键显示 / 隐藏密码
-- API Token：16 / 32 / 64 字节随机 hex
+  - 长度 3–64，滑块 + 数字框双向同步，越界输入会标红并在失焦时归位
+  - 小写 / 大写 / 数字 / 符号四类，至少选 1 类；长度够时每类强制至少出现一次，长度不足时随机保留 `长度` 类
+  - 可选「排除易混淆字符」（`0 O o 1 l I |`），字符集计数实时更新
+  - 实时信息熵强度条（弱 / 一般 / 强 / 非常强，附 bit 与字符集大小）
+  - 结果默认打码，一键显示 / 隐藏；点击结果区可直接全选
+- API Token：16 / 32 / 64 字节随机 hex，切换尺寸会立刻按新尺寸重新生成
 - UUID：v4，优先调用 `crypto.randomUUID()`，否则手动设置 version / variant 位
-- 一键复制（优先 `navigator.clipboard`，回落到 `execCommand`）；隐藏状态下复制不会泄露
-- 拒绝采样保证字符分布无偏，规避 `% n` 取模偏置
-- 移动端响应式布局，支持键盘快捷键（回车重新生成）
-- 单文件 HTML，零依赖、零追踪、零外部资源（仅一份 Google Fonts CSS）
+- 一键复制（优先 `navigator.clipboard`，被拒绝或非安全上下文时回落 `execCommand`），复制成功按钮打勾 + 底部提示
+- 明暗主题：默认跟随系统，可手动切换浅色 / 深色并记忆在 `localStorage`
+- 移动端优先布局；短屏设备不会被裁掉顶部；支持 `Enter` 重新生成（`Ctrl/⌘+Enter` 任意位置生效）
+- 单文件 HTML，零依赖、零追踪、零外部请求（字体使用系统字体栈，不再加载 Google Fonts）
 
 ## 本地开发
 
@@ -30,14 +30,18 @@ npx wrangler dev
 npx wrangler deploy
 ```
 
-`wrangler.toml` 里已经配置好自定义域作为 Workers 路由。Cloudflare 会自动在 zone 上创建 DNS 记录并签 SSL 证书。要换成自己的域名，把 `wrangler.toml` 里的 `routes` 改掉即可（zone 必须在同一个 Cloudflare 账号下）。
+`wrangler.toml` 里已经配置好自定义域作为 Worker 的 route。Cloudflare 会自动在 zone 上创建 DNS 记录并签 SSL 证书。要换成自己的域名，把 `wrangler.toml` 里的 `routes` 改掉即可（zone 必须在同一个 Cloudflare 账号下）。
+
+`public/_headers` 会附加安全响应头（CSP、`Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`、`Permissions-Policy` 等）；`public/404.html` 配合 `not_found_handling = "404-page"` 让未知路径真正返回 404，而不是用首页壳子回 200。
 
 ## 目录结构
 
 ```
 .
 ├── public/
-│   └── index.html        # 单文件应用
+│   ├── index.html        # 单文件应用
+│   ├── 404.html          # 未知路径
+│   └── _headers          # 安全响应头
 ├── wrangler.toml         # Workers 配置
 ├── package.json
 ├── LICENSE               # MIT
@@ -53,17 +57,17 @@ A zero-dependency, fully client-side generator for random passwords, API tokens,
 ## Features
 
 - Password generator
-  - Length 3–64, range slider and number input kept in sync
-  - Four character classes (lowercase / uppercase / digits / symbols); at least one must be selected, with one of each guaranteed before a Fisher–Yates shuffle
-  - Optional "exclude ambiguous characters" filter (`0 O o 1 l I` `` ` ``)
-  - Real-time Shannon-entropy strength meter (weak / fair / strong / very strong)
-  - Show / hide password toggle
-- API token: 16 / 32 / 64 random bytes encoded as hex
+  - Length 3–64, range slider and number input kept in sync; out-of-range typing is flagged and normalized on blur
+  - Four character classes (lowercase / uppercase / digits / symbols); at least one must be selected. One character of each class is guaranteed when the length allows it, otherwise a random subset of classes is used
+  - Optional "exclude ambiguous characters" filter (`0 O o 1 l I |`) with live pool counts
+  - Real-time Shannon-entropy meter (weak / fair / strong / very strong, plus bit count and pool size)
+  - Result is masked by default with a reveal toggle; click the result to select it all
+- API token: 16 / 32 / 64 random bytes as hex; switching the size regenerates immediately
 - UUID: v4 via `crypto.randomUUID()`, with a manual fallback that sets the version and variant bits explicitly
-- One-click copy (prefers `navigator.clipboard`, falls back to `execCommand`); copying a hidden password never reveals it
-- Rejection sampling for unbiased character selection — no `% n` modulo bias
-- Responsive layout for mobile; press <kbd>Enter</kbd> anywhere to regenerate the password
-- Single HTML file, no dependencies, no tracking, no third-party assets aside from a single Google Fonts stylesheet
+- One-click copy (prefers `navigator.clipboard`, falls back to `execCommand` when denied or on insecure origins); the button flashes a check and a toast confirms
+- Light / dark theme, following the OS by default, with a manual override persisted in `localStorage`
+- Mobile-first layout that never clips on short screens; <kbd>Enter</kbd> regenerates (<kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> works anywhere)
+- Single HTML file, no dependencies, no tracking, no third-party requests (system font stack — no Google Fonts)
 
 ## Local development
 
@@ -78,17 +82,21 @@ npx wrangler dev
 npx wrangler deploy
 ```
 
-The `wrangler.toml` file already wires up a custom domain as the Worker's route. Cloudflare creates the DNS record and provisions the SSL certificate automatically. To use your own domain, edit the `routes` entry in `wrangler.toml` (the zone must live in the same Cloudflare account).
+The `wrangler.toml` file wires up a custom domain as the Worker's route. Cloudflare creates the DNS record and provisions the SSL certificate automatically. To use your own domain, edit the `routes` entry (the zone must live in the same Cloudflare account).
+
+`public/_headers` adds security response headers (CSP, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `Permissions-Policy`), and `public/404.html` together with `not_found_handling = "404-page"` makes unknown paths return a real 404 instead of the app shell with a 200.
 
 ## Project layout
 
 ```
 .
 ├── public/
-│   └── index.html        # Single-file app
+│   ├── index.html        # Single-file app
+│   ├── 404.html          # Not found
+│   └── _headers          # Security headers
 ├── wrangler.toml         # Workers configuration
 ├── package.json
-├── LICENSE               # MIT
+├── LICENSE
 └── README.md
 ```
 

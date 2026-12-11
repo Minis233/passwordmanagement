@@ -1,14 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d6efd">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6fb">
   <link rel="canonical" href="https://pa.095233.xyz/">
-  <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%230d6efd'/><path d='M21 28v-5a11 11 0 0 1 22 0v5h2a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V32a4 4 0 0 1 4-4zm5 0h12v-5a6 6 0 0 0-12 0z' fill='white'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%232f6bff'/><path d='M22 29v-5a10 10 0 0 1 20 0v5h1.5a4.5 4.5 0 0 1 4.5 4.5V51a4.5 4.5 0 0 1-4.5 4.5h-26A4.5 4.5 0 0 1 13 51V33.5A4.5 4.5 0 0 1 17.5 29zm5 0h10v-5a5 5 0 0 0-10 0z' fill='white'/></svg>">
 
-  <title>随机密码生成器</title>
-  <meta name="description" content="一个功能强大、注重隐私的在线安全工具。无需离开浏览器，即可生成高度可定制的强密码、安全的 API 令牌和标准 UUID。所有操作均在您的设备上完成，我们不保存任何信息。">
+  <title>随机密码生成器 · 本地生成，不上传</title>
+  <meta name="description" content="在浏览器本地生成强密码、API Token 与 UUID v4。长度与字符集任意组合，实时显示信息熵，一键复制。所有随机数由 Web Crypto 产生，不上传、不记录。">
 
   <meta property="og:title" content="随机密码生成器">
   <meta property="og:description" content="纯前端的随机密码、Token、UUID 生成器。所有操作均在您的设备上完成，我们不保存任何信息。">
@@ -17,633 +18,1141 @@
   <meta property="og:site_name" content="安全生成器">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="随机密码生成器">
-  <meta name="twitter:description" content="纯前端的随机密码、Token、UUID 生成器。所有操作均在您的设备上完成，我们不保存任何信息。">
+  <meta name="twitter:description" content="纯前端的随机密码、Token、UUID 生成器。所有操作均在您的设备上完成。">
 
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap');
-
+    /* ---------- tokens ---------- */
     :root {
-      --bg: #f0f2f5;
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --bg-glow: #dfe8ff;
       --card: #ffffff;
-      --primary: #0d6efd;
-      --primary-hover: #0b5ed7;
-      --text: #1a1d21;
-      --label: #555;
-      --muted: #6c757d;
-      --border: #dee2e6;
-      --input-bg: #f8f9fa;
-      --success: #28a745;
-      --error: #dc3545;
-      --warn: #f0a52a;
-      --disabled-bg: #e9ecef;
-      --shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
+      --card-soft: #f7f9fc;
+      --text: #0e1729;
+      --text-soft: #4b5a72;
+      --muted: #7d8aa0;
+      --border: #e3e8f0;
+      --border-strong: #cfd8e6;
+      --accent: #2f6bff;
+      --accent-strong: #1d54e0;
+      --accent-tint: #eef3ff;
+      --on-accent: #ffffff;
+      --good: #1f9d61;
+      --fair: #c98212;
+      --weak: #d84a4a;
+      --shadow: 0 1px 2px rgba(16, 32, 64, .04), 0 18px 48px -20px rgba(16, 32, 64, .25);
+      --radius-lg: 20px;
       --radius: 12px;
+      --radius-sm: 9px;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #080c16;
+      --bg-glow: #16224a;
+      --card: #111827;
+      --card-soft: #0d1421;
+      --text: #e8eefb;
+      --text-soft: #a9b6cd;
+      --muted: #7c8aa5;
+      --border: #212c41;
+      --border-strong: #33415c;
+      --accent: #6f97ff;
+      --accent-strong: #8aabff;
+      --accent-tint: #16213c;
+      --on-accent: #07101f;
+      --good: #45c98a;
+      --fair: #e0a94a;
+      --weak: #f0736f;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 24px 56px -24px rgba(0, 0, 0, .8);
     }
 
     * { box-sizing: border-box; }
-    html, body { height: 100%; }
+    html { -webkit-text-size-adjust: 100%; }
     body {
-      font-family: 'Noto Sans SC', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      background: var(--bg);
-      color: var(--text);
       margin: 0;
-      padding: 1rem;
+      min-height: 100dvh;
+      padding: clamp(1rem, 3vw, 2.25rem) 1rem;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      min-height: 100dvh;
-      transition: background-color .25s ease, color .25s ease;
-    }
-    .container {
-      width: 100%;
-      max-width: 520px;
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 2rem 2rem 1.75rem;
-      transition: background-color .25s ease;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 1.75rem;
-    }
-    h1 {
-      color: var(--primary);
-      margin: 0;
-      font-size: 1.4rem;
-      font-weight: 700;
-    }
-
-    label { font-weight: 500; color: var(--label); }
-    .row { display: flex; align-items: center; justify-content: space-between; gap: .9rem; margin-bottom: .9rem; }
-    .row-stack { display: flex; flex-direction: column; gap: .75rem; margin-bottom: 1.5rem; }
-    .section { margin-bottom: 1.5rem; }
-    .section:last-child { margin-bottom: 0; }
-
-    /* length slider */
-    .length-row { gap: 1rem; }
-    .length-row input[type="range"] {
-      flex: 1;
-      accent-color: var(--primary);
-      height: 4px;
-    }
-    #length-input {
-      width: 64px;
-      padding: .45rem .5rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--input-bg);
+      background:
+        radial-gradient(760px 420px at 50% -12%, var(--bg-glow) 0%, transparent 68%),
+        var(--bg);
       color: var(--text);
-      text-align: center;
-      font-weight: 700;
-      font-size: 1rem;
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    #length-input:focus, input[type="number"]:focus, .field:focus {
-      outline: 2px solid var(--primary);
-      outline-offset: 1px;
-      border-color: var(--primary);
-    }
-
-    /* checkbox grid */
-    .grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: .65rem .75rem;
-      margin-bottom: 1.5rem;
-    }
-    .check {
-      display: flex;
-      align-items: center;
-      gap: .5rem;
-      padding: .55rem .65rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--input-bg);
-      cursor: pointer;
-      transition: border-color .15s, background-color .15s;
-      user-select: none;
-    }
-    .check:hover { border-color: var(--primary); }
-    .check input[type="checkbox"] {
-      width: 1.05em;
-      height: 1.05em;
-      accent-color: var(--primary);
-      margin: 0;
-    }
-    .check span { font-size: .92rem; color: var(--label); }
-
-    /* primary button */
-    .btn {
-      padding: .7rem 1rem;
-      border: none;
-      border-radius: 8px;
-      font-weight: 500;
-      font-size: 1rem;
-      cursor: pointer;
-      transition: background-color .15s, transform .1s, border-color .15s;
-      white-space: nowrap;
-      font-family: inherit;
-    }
-    .btn-primary {
-      background: var(--primary);
-      color: white;
+    /* margin:auto instead of justify-content:center — otherwise a card taller
+       than the viewport gets clipped at the top and cannot be scrolled to. */
+    .shell {
       width: 100%;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: .5rem;
+      max-width: 540px;
+      margin: auto;
     }
-    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
-    .btn-primary:disabled {
-      background: var(--disabled-bg);
-      color: var(--muted);
-      cursor: not-allowed;
+    .visually-hidden {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
     }
-    .btn-secondary {
-      background: var(--input-bg);
-      color: var(--primary);
-      border: 1px solid var(--border);
-    }
-    .btn-secondary:hover { border-color: var(--primary); }
-    .btn:active { transform: scale(.98); }
 
-    /* output rows */
-    .out-row {
+    /* ---------- top bar ---------- */
+    .topbar {
       display: flex;
-      gap: .6rem;
-      margin-top: 1rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      margin: 0 .25rem .9rem;
     }
-    .field {
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      font-weight: 700;
+      font-size: .98rem;
+      letter-spacing: .01em;
+    }
+    .brand .mark {
+      display: grid;
+      place-items: center;
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: 0 6px 16px -8px var(--accent);
+      flex: none;
+    }
+    .brand .mark svg { display: block; }
+    .top-actions { display: flex; align-items: center; gap: .35rem; }
+    .icon-btn {
+      display: grid;
+      place-items: center;
+      width: 34px; height: 34px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition: background-color .16s, color .16s, border-color .16s;
+    }
+    .icon-btn:hover { background: var(--card); border-color: var(--border); color: var(--text); }
+    .icon-btn svg { display: block; }
+    .top-actions a.icon-btn { text-decoration: none; }
+
+    /* ---------- card ---------- */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      padding: clamp(1.1rem, 4vw, 1.6rem);
+    }
+
+    /* ---------- output ---------- */
+    .output-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-bottom: .5rem;
+    }
+    .eyebrow {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .strength-text {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .strength-text[data-level="weak"] { color: var(--weak); }
+    .strength-text[data-level="fair"] { color: var(--fair); }
+    .strength-text[data-level="good"] { color: var(--accent); }
+    .strength-text[data-level="strong"] { color: var(--good); }
+
+    .display {
+      display: flex;
+      align-items: stretch;
+      gap: .4rem;
+      padding: .55rem .55rem .55rem .85rem;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      transition: border-color .18s;
+    }
+    .display:hover { border-color: var(--border-strong); }
+    .result {
       flex: 1;
       min-width: 0;
-      padding: .7rem .75rem;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--input-bg);
-      color: var(--text);
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: .98rem;
-      font-weight: 500;
-      overflow-x: auto;
-      white-space: nowrap;
-    }
-    .field::placeholder { color: var(--muted); font-family: 'Noto Sans SC', sans-serif; }
-    .field[type="password"] { letter-spacing: 0.18em; }
-
-    /* strength bar */
-    .strength {
       display: flex;
       align-items: center;
-      gap: .75rem;
-      margin-top: .85rem;
-      height: 1.1rem;
-      font-size: .8rem;
-      color: var(--muted);
+      padding: .45rem 0;
+      font-family: var(--mono);
+      font-size: 1.06rem;
+      line-height: 1.5;
+      font-weight: 500;
+      color: var(--text);
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      user-select: all;
+      min-height: 2.4em;
     }
-    .bar {
-      flex: 1;
+    .result[data-empty="true"] {
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: .92rem;
+      user-select: none;
+    }
+    .result[data-hidden="true"] { letter-spacing: .02em; }
+    .display-tools { display: flex; align-items: center; gap: .15rem; flex: none; }
+    .display-tools .icon-btn {
+      width: 36px; height: 36px;
+      color: var(--text-soft);
+    }
+    .display-tools .icon-btn:hover { background: var(--accent-tint); border-color: transparent; color: var(--accent); }
+    .display-tools .icon-btn[aria-pressed="true"] { color: var(--accent); background: var(--accent-tint); }
+
+    .meter {
+      position: relative;
       height: 6px;
-      background: var(--disabled-bg);
-      border-radius: 3px;
+      margin-top: .7rem;
+      border-radius: 999px;
+      background: var(--border);
       overflow: hidden;
     }
-    .bar > i {
+    .meter > i {
       display: block;
       height: 100%;
       width: 0;
-      background: var(--error);
-      border-radius: 3px;
-      transition: width .25s ease, background-color .25s ease;
+      border-radius: 999px;
+      background: var(--weak);
+      transition: width .3s ease, background-color .3s ease;
     }
-    .strength.weak    .bar > i { background: var(--error); }
-    .strength.fair    .bar > i { background: var(--warn); }
-    .strength.good    .bar > i { background: #4dabf7; }
-    .strength.strong  .bar > i { background: var(--success); }
-    .strength-label { min-width: 5.5em; text-align: right; }
-
-    /* feedback */
-    .feedback {
-      text-align: center;
-      font-weight: 500;
-      height: 1.2em;
-      margin-top: .85rem;
-      transition: opacity .25s;
-      opacity: 0;
-      font-size: .9rem;
-    }
-    .feedback.success { color: var(--success); }
-    .feedback.error { color: var(--error); }
-
-    /* section divider */
-    hr {
-      border: none;
-      border-top: 1px solid var(--border);
-      margin: 2rem 0 1.5rem;
-    }
-    .section-title {
-      font-size: .82rem;
-      letter-spacing: .04em;
-      text-transform: uppercase;
+    .meter[data-level="fair"] > i { background: var(--fair); }
+    .meter[data-level="good"] > i { background: var(--accent); }
+    .meter[data-level="strong"] > i { background: var(--good); }
+    .meter-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-top: .45rem;
+      font-size: .74rem;
       color: var(--muted);
-      margin: 0 0 .25rem;
+      font-variant-numeric: tabular-nums;
     }
-    .token-section { margin-bottom: 1.5rem; }
-    .token-section .section-title { margin-bottom: 0; }
 
-    /* size selector pills */
-    .pills {
+    /* ---------- controls ---------- */
+    .controls { margin-top: 1.35rem; }
+    .control-head {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin-bottom: .55rem;
+    }
+    .control-head label {
+      font-size: .84rem;
+      font-weight: 600;
+      color: var(--text-soft);
+      margin-right: auto;
+    }
+    .len-box {
+      display: flex;
+      align-items: center;
+      gap: .3rem;
+      padding: .12rem .45rem .12rem .1rem;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: border-color .16s, box-shadow .16s;
+    }
+    .len-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .len-box input {
+      width: 3.2em;
+      padding: .28rem .1rem;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      font-size: .95rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .len-box input::-webkit-outer-spin-button,
+    .len-box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .len-box input:focus { outline: none; }
+    .len-box .suffix { font-size: .78rem; color: var(--muted); }
+    .len-box[data-invalid="true"] { border-color: var(--weak); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: linear-gradient(to right, var(--accent) var(--fill, 21%), var(--border) var(--fill, 21%));
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+    }
+    input[type="range"]::-moz-range-progress {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px; height: 18px;
+      margin-top: -6px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(16, 32, 64, .28);
+      transition: transform .12s;
+    }
+    input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(16, 32, 64, .28);
+    }
+
+    fieldset { border: 0; margin: 1.15rem 0 0; padding: 0; min-width: 0; }
+    legend {
+      display: flex;
+      align-items: baseline;
+      gap: .45rem;
+      width: 100%;
+      padding: 0 0 .55rem;
+      font-size: .84rem;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+    legend .hint { font-size: .74rem; font-weight: 400; color: var(--muted); }
+    .chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: .45rem;
+    }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .5rem .6rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card-soft);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color .15s, background-color .15s, color .15s;
+      min-width: 0;
+    }
+    .chip:hover { border-color: var(--border-strong); }
+    .chip input {
+      appearance: none;
+      -webkit-appearance: none;
+      flex: none;
+      width: 17px; height: 17px;
+      margin: 0;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 5px;
+      background: var(--card);
+      cursor: pointer;
+      position: relative;
+      transition: background-color .15s, border-color .15s;
+    }
+    .chip input:checked { background: var(--accent); border-color: var(--accent); }
+    .chip input:checked::after {
+      content: "";
+      position: absolute;
+      left: 5px; top: 1.5px;
+      width: 4px; height: 8px;
+      border: solid var(--on-accent);
+      border-width: 0 2px 2px 0;
+      transform: rotate(43deg);
+    }
+    .chip .chip-name {
+      font-size: .86rem;
+      font-weight: 500;
+      color: var(--text-soft);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip .chip-count {
+      margin-left: auto;
+      font-family: var(--mono);
+      font-size: .72rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex: none;
+    }
+    .chip:has(input:checked) { border-color: var(--accent); background: var(--accent-tint); }
+    .chip:has(input:checked) .chip-name { color: var(--accent-strong); }
+    .chip:has(input:checked) .chip-count { color: var(--accent); }
+    .chip:has(input:focus-visible) { box-shadow: 0 0 0 3px var(--accent-tint); border-color: var(--accent); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      margin-top: .85rem;
+      padding: .1rem 0;
+      cursor: pointer;
+      user-select: none;
+      font-size: .85rem;
+      color: var(--text-soft);
+    }
+    .toggle-row .switch {
+      position: relative;
+      flex: none;
+      width: 36px; height: 21px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: background-color .18s;
+    }
+    .toggle-row .switch::after {
+      content: "";
+      position: absolute;
+      top: 2.5px; left: 2.5px;
+      width: 16px; height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+      transition: transform .18s;
+    }
+    .toggle-row input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .toggle-row input:checked + .switch { background: var(--accent); }
+    .toggle-row input:checked + .switch::after { transform: translateX(15px); }
+    .toggle-row input:focus-visible + .switch { box-shadow: 0 0 0 3px var(--accent-tint); }
+    .toggle-row code {
+      padding: .05em .35em;
+      border-radius: 4px;
+      background: var(--card-soft);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: .82em;
+      color: var(--text-soft);
+    }
+
+    /* ---------- buttons ---------- */
+    .btn {
       display: inline-flex;
-      gap: .25rem;
-      padding: .2rem;
-      background: var(--input-bg);
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      padding: .55rem .8rem;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--text-soft);
+      font-family: inherit;
+      font-size: .85rem;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color .15s, border-color .15s, color .15s, transform .1s;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn.primary {
+      width: 100%;
+      margin-top: 1.15rem;
+      padding: .78rem 1rem;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: .95rem;
+      border-radius: var(--radius);
+      box-shadow: 0 10px 22px -12px var(--accent);
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-strong); }
+    .btn.primary:disabled {
+      background: var(--card-soft);
+      color: var(--muted);
+      border-color: var(--border);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+    .btn.ghost {
+      background: var(--card-soft);
+      border-color: var(--border);
+      color: var(--text-soft);
+    }
+    .btn.ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .btn svg { display: block; flex: none; }
+
+    :where(button, a, input, label):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    /* ---------- secondary tools ---------- */
+    .split {
+      height: 1px;
+      margin: 1.5rem 0 1.25rem;
+      border: 0;
+      background: var(--border);
+    }
+    .tool + .tool { margin-top: 1.1rem; }
+    .tool-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-bottom: .5rem;
+    }
+    .segmented {
+      display: inline-flex;
+      padding: 2px;
+      gap: 2px;
+      background: var(--card-soft);
       border: 1px solid var(--border);
       border-radius: 8px;
     }
-    .pills button {
-      border: none;
-      background: transparent;
-      color: var(--label);
-      padding: .3rem .6rem;
+    .segmented button {
+      padding: .22rem .5rem;
+      border: 0;
       border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .72rem;
+      font-weight: 600;
       cursor: pointer;
-      font-size: .85rem;
-      font-weight: 500;
-      font-family: inherit;
       transition: background-color .15s, color .15s;
     }
-    .pills button.active {
-      background: var(--primary);
-      color: white;
+    .segmented button:hover { color: var(--text); }
+    .segmented button[aria-pressed="true"] {
+      background: var(--card);
+      color: var(--accent);
+      box-shadow: 0 1px 2px rgba(16, 32, 64, .12);
     }
+    .tool-row { display: flex; align-items: stretch; gap: .35rem; }
+    .out-field {
+      flex: 1;
+      min-width: 0;
+      padding: .58rem .7rem;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card-soft);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .84rem;
+      font-weight: 500;
+      letter-spacing: .01em;
+      text-overflow: ellipsis;
+      cursor: text;
+    }
+    .out-field::placeholder { color: var(--muted); font-family: var(--sans); }
+    .out-field:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
     footer {
-      margin-top: 1.75rem;
+      margin: 1.4rem .25rem 0;
       text-align: center;
-      font-size: .8rem;
+      font-size: .76rem;
+      line-height: 1.7;
       color: var(--muted);
-      line-height: 1.6;
     }
-    footer a {
-      color: var(--muted);
-      text-decoration: none;
-      border-bottom: 1px dashed var(--border);
-    }
-    footer a:hover { color: var(--primary); border-bottom-color: var(--primary); }
+    footer a { color: var(--text-soft); text-decoration: none; border-bottom: 1px solid var(--border); }
+    footer a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+    footer .dot { margin: 0 .45rem; opacity: .5; }
 
-    @media (max-width: 480px) {
-      body { padding: .75rem; }
-      .container { padding: 1.5rem 1.25rem; }
-      h1 { font-size: 1.2rem; }
-      header { margin-bottom: 1.25rem; }
-      .grid { gap: .5rem; margin-bottom: 1.25rem; }
-      .row-stack { margin-bottom: 1.25rem; }
-      hr { margin: 1.5rem 0 1.25rem; }
-      .out-row { gap: .4rem; }
-      .out-row .btn { padding-left: .7rem; padding-right: .7rem; }
-      .pills button { padding: .25rem .5rem; font-size: .8rem; }
-      .field { font-size: .9rem; padding: .65rem .6rem; }
+    /* ---------- toast ---------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: .45rem;
+      max-width: min(90vw, 22rem);
+      padding: .55rem .85rem;
+      border-radius: 999px;
+      background: var(--text);
+      color: var(--card);
+      font-size: .82rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .5);
+      opacity: 0;
+      transform: translate(-50%, .6rem);
+      pointer-events: none;
+      transition: opacity .2s ease, transform .2s ease;
     }
+    .toast[data-show="true"] { opacity: .96; transform: translate(-50%, 0); }
+    .toast svg { flex: none; }
+
+    @media (max-width: 420px) {
+      body { padding: .85rem .7rem; font-size: 14px; }
+      .card { padding: 1.05rem .95rem 1.15rem; border-radius: 16px; }
+      .result { font-size: .98rem; }
+      .chips { gap: .4rem; }
+      .chip { padding: .45rem .5rem; }
+      .chip .chip-name { font-size: .8rem; }
+      .btn.ghost { padding: .5rem .6rem; font-size: .8rem; }
+      .out-field { font-size: .78rem; }
+      .segmented button { padding: .2rem .4rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
-        transition: none !important;
-        animation: none !important;
+        transition-duration: .001ms !important;
+        animation-duration: .001ms !important;
       }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .top-actions, .btn.primary, footer { display: none; }
     }
   </style>
 </head>
 <body>
-  <main class="container">
-    <header>
-      <h1>随机密码生成器</h1>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/></svg>
+        </span>
+        <span>随机密码生成器</span>
+      </div>
+      <div class="top-actions">
+        <button id="theme-btn" class="icon-btn" type="button" title="切换主题" aria-label="切换主题">
+          <svg id="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg id="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>
+          <svg id="icon-auto" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none" opacity=".55"/></svg>
+        </button>
+      </div>
     </header>
 
-    <!-- length -->
-    <div class="row-stack">
-      <div class="row">
-        <label for="length-input">密码长度 (3-64)</label>
-        <input type="number" id="length-input" value="16" min="3" max="64">
-      </div>
-      <div class="row length-row">
-        <input type="range" id="length-range" min="3" max="64" value="16" aria-label="密码长度">
-      </div>
-    </div>
-
-    <!-- char options -->
-    <div class="row" style="margin-bottom:.6rem;">
-      <label>字符选项</label>
-    </div>
-    <div class="grid">
-      <label class="check"><input type="checkbox" id="opt-lower" checked><span>小写字母 a-z</span></label>
-      <label class="check"><input type="checkbox" id="opt-upper" checked><span>大写字母 A-Z</span></label>
-      <label class="check"><input type="checkbox" id="opt-digit" checked><span>数字 0-9</span></label>
-      <label class="check"><input type="checkbox" id="opt-symbol"><span>特殊符号 !@#</span></label>
-      <label class="check" style="grid-column: 1 / -1;"><input type="checkbox" id="opt-exclude"><span>排除易混淆字符 (0 O o 1 l I `)</span></label>
-    </div>
-
-    <button id="generate-btn" class="btn btn-primary">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3.5-7.1M21 4v5h-5"/></svg>
-      生成密码
-    </button>
-
-    <div class="out-row" style="margin-top:1rem;">
-      <input type="password" id="result-output" class="field" readonly placeholder="点击上方按钮生成密码…" autocomplete="off" spellcheck="false">
-      <button id="toggle-visibility" class="btn btn-secondary" type="button" aria-label="显示/隐藏密码" title="显示/隐藏" style="padding:0 .8rem; display:inline-flex; align-items:center; justify-content:center;">
-        <svg id="eye-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        <svg id="eye-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24M1 1l22 22"/></svg>
-      </button>
-      <button id="copy-btn" class="btn btn-secondary">复制</button>
-    </div>
-
-    <div id="strength" class="strength weak" aria-live="polite">
-      <div class="bar"><i></i></div>
-      <span class="strength-label">—</span>
-    </div>
-
-    <div id="feedback-msg" class="feedback" aria-live="polite"></div>
-
-    <hr>
-
-    <!-- token -->
-    <section class="token-section">
-      <div class="row" style="margin-bottom:.5rem;">
-        <p class="section-title" style="margin:0;">API Token</p>
-        <div class="pills" role="tablist" aria-label="Token 字节数">
-          <button type="button" data-bytes="16">16 B</button>
-          <button type="button" data-bytes="32" class="active">32 B</button>
-          <button type="button" data-bytes="64">64 B</button>
+    <main class="card">
+      <!-- output -->
+      <section class="output" aria-label="生成结果">
+        <div class="output-head">
+          <span class="eyebrow">密码</span>
+          <span class="strength-text" id="strength-text" data-level="none">—</span>
         </div>
-      </div>
-      <div class="out-row" style="margin-top:.6rem;">
-        <input type="text" id="token-output" class="field" readonly placeholder="点击按钮生成 Token…" autocomplete="off" spellcheck="false">
-        <button id="generate-token-btn" class="btn btn-secondary">生成</button>
-        <button id="copy-token-btn" class="btn btn-secondary">复制</button>
-      </div>
-    </section>
 
-    <!-- uuid -->
-    <section>
-      <p class="section-title">UUID v4</p>
-      <div class="out-row" style="margin-top:.6rem;">
-        <input type="text" id="uuid-output" class="field" readonly placeholder="点击按钮生成 UUID…" autocomplete="off" spellcheck="false">
-        <button id="generate-uuid-btn" class="btn btn-secondary">生成</button>
-        <button id="copy-uuid-btn" class="btn btn-secondary">复制</button>
-      </div>
-    </section>
-  </main>
+        <div class="display">
+          <output id="result" class="result" data-empty="true">点击「生成密码」开始</output>
+          <div class="display-tools">
+            <button id="reveal-btn" class="icon-btn" type="button" aria-pressed="false" title="显示密码" aria-label="显示密码">
+              <svg id="icon-eye" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg id="icon-eye-off" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19c-6.2 0-10-7-10-7a18 18 0 0 1 4.6-5.4M9.9 4.3A10.9 10.9 0 0 1 12 4c6.2 0 10 7 10 7a18.6 18.6 0 0 1-2.1 3.1M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>
+            </button>
+            <button id="copy-btn" class="icon-btn" type="button" title="复制密码" aria-label="复制密码">
+              <svg id="icon-copy" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6a2.5 2.5 0 0 0-2.5 2.5V12"/></svg>
+            </button>
+          </div>
+        </div>
 
-  <footer>
-    <p>所有随机数均在浏览器本地生成，不会上传任何数据 · <a href="https://github.com/Minis233/passwordmanagement" target="_blank" rel="noopener noreferrer">GitHub</a></p>
-  </footer>
+        <div class="meter" id="meter" data-level="none" role="progressbar" aria-label="密码强度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+        <div class="meter-meta">
+          <span id="meter-bits">—</span>
+          <span id="meter-pool">—</span>
+        </div>
+      </section>
+
+      <!-- controls -->
+      <section class="controls" aria-label="生成选项">
+        <div class="control">
+          <div class="control-head">
+            <label for="len-input">密码长度</label>
+            <span class="len-box" id="len-box">
+              <input id="len-input" type="number" inputmode="numeric" min="3" max="64" step="1" value="16" autocomplete="off" aria-describedby="len-hint">
+              <span class="suffix">位</span>
+            </span>
+          </div>
+          <input id="len-range" type="range" min="3" max="64" step="1" value="16" aria-label="密码长度滑块" tabindex="-1">
+          <span id="len-hint" class="visually-hidden">范围 3 到 64 位</span>
+        </div>
+
+        <fieldset>
+          <legend>字符类型 <span class="hint">至少选一 · 每类至少出现一次</span></legend>
+          <div class="chips">
+            <label class="chip"><input type="checkbox" id="c-lower" checked><span class="chip-name">小写 a-z</span><span class="chip-count" data-count-for="lower">26</span></label>
+            <label class="chip"><input type="checkbox" id="c-upper" checked><span class="chip-name">大写 A-Z</span><span class="chip-count" data-count-for="upper">26</span></label>
+            <label class="chip"><input type="checkbox" id="c-digit" checked><span class="chip-name">数字 0-9</span><span class="chip-count" data-count-for="digit">10</span></label>
+            <label class="chip"><input type="checkbox" id="c-symbol"><span class="chip-name">符号 !@#$</span><span class="chip-count" data-count-for="symbol">29</span></label>
+          </div>
+        </fieldset>
+
+        <label class="toggle-row" for="exclude">
+          <input type="checkbox" id="exclude">
+          <span class="switch" aria-hidden="true"></span>
+          <span>排除易混淆字符 <code>0 O o 1 l I |</code></span>
+        </label>
+
+        <button id="generate" class="btn primary" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-3.3-6.7"/><path d="M21 4v4.5h-4.5"/></svg>
+          生成密码
+        </button>
+      </section>
+
+      <hr class="split">
+
+      <!-- token -->
+      <section class="tool" aria-label="API Token">
+        <div class="tool-head">
+          <span class="eyebrow">API Token</span>
+          <div class="segmented" id="token-sizes" role="group" aria-label="Token 长度">
+            <button type="button" data-bytes="16" aria-pressed="false">16 B</button>
+            <button type="button" data-bytes="32" aria-pressed="true">32 B</button>
+            <button type="button" data-bytes="64" aria-pressed="false">64 B</button>
+          </div>
+        </div>
+        <div class="tool-row">
+          <input id="token-output" class="out-field" type="text" readonly placeholder="尚未生成" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="API Token">
+          <button id="token-gen" class="btn ghost" type="button">生成</button>
+          <button id="token-copy" class="btn ghost" type="button" aria-label="复制 Token">复制</button>
+        </div>
+      </section>
+
+      <!-- uuid -->
+      <section class="tool" aria-label="UUID v4">
+        <div class="tool-head">
+          <span class="eyebrow">UUID v4</span>
+          <span class="chip-count" id="uuid-note" style="font-size:.72rem;color:var(--muted);font-family:var(--mono)">36 字符</span>
+        </div>
+        <div class="tool-row">
+          <input id="uuid-output" class="out-field" type="text" readonly placeholder="尚未生成" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="UUID v4">
+          <button id="uuid-gen" class="btn ghost" type="button">生成</button>
+          <button id="uuid-copy" class="btn ghost" type="button" aria-label="复制 UUID">复制</button>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        全部随机数由浏览器 <strong>Web Crypto</strong> 在本地生成，不上传、不记录。
+      </p>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" data-show="false">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+    <span id="toast-text"></span>
+  </div>
+
+  <noscript>
+    <p style="text-align:center;margin-top:1.5rem;color:#d84a4a">本工具需要 JavaScript 才能生成随机密码。</p>
+  </noscript>
 
   <script>
     (function () {
       'use strict';
 
-      // ---- character pools ----
-      const POOLS = {
-        lower:  'abcdefghijklmnopqrstuvwxyz',
-        upper:  'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-        digit:  '0123456789',
-        symbol: '!@#$%^&*()_+-=[]{}|;:,.<>/?'
+      var POOLS = {
+        lower: 'abcdefghijklmnopqrstuvwxyz',
+        upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        digit: '0123456789',
+        symbol: '!@#$%^&*()_+-=[]{};:,.<>/?~'
       };
-      // Characters to drop when "exclude ambiguous" is on.
-      const AMBIGUOUS = new Set('0OoIl1`|');
+      var AMBIGUOUS = '0OoIl1`|';
+      var MIN_LEN = 3;
+      var MAX_LEN = 64;
 
-      const $ = (id) => document.getElementById(id);
-      const lengthInput = $('length-input');
-      const lengthRange = $('length-range');
-      const cbs = {
-        lower:  $('opt-lower'),
-        upper:  $('opt-upper'),
-        digit:  $('opt-digit'),
-        symbol: $('opt-symbol')
+      var $ = function (id) { return document.getElementById(id); };
+      var els = {
+        result: $('result'),
+        reveal: $('reveal-btn'),
+        eyeOn: $('icon-eye'),
+        eyeOff: $('icon-eye-off'),
+        copyPwd: $('copy-btn'),
+        strengthText: $('strength-text'),
+        meter: $('meter'),
+        meterBar: document.querySelector('#meter > i'),
+        meterBits: $('meter-bits'),
+        meterPool: $('meter-pool'),
+        lenInput: $('len-input'),
+        lenRange: $('len-range'),
+        lenBox: $('len-box'),
+        exclude: $('exclude'),
+        genBtn: $('generate'),
+        toast: $('toast'),
+        toastText: $('toast-text'),
+        tokenOut: $('token-output'),
+        tokenSizes: $('token-sizes'),
+        themeBtn: $('theme-btn')
       };
-      const cbExclude   = $('opt-exclude');
-      const generateBtn = $('generate-btn');
-      const resultOut   = $('result-output');
-      const copyBtn     = $('copy-btn');
-      const visBtn      = $('toggle-visibility');
-      const eyeOn       = $('eye-on');
-      const eyeOff      = $('eye-off');
-      const strengthEl  = $('strength');
-      const strengthLabel = strengthEl.querySelector('.strength-label');
-      const strengthFill  = strengthEl.querySelector('.bar > i');
-      const feedback    = $('feedback-msg');
-      const tokenBtn    = $('generate-token-btn');
-      const tokenOut    = $('token-output');
-      const copyTokenBtn= $('copy-token-btn');
-      const uuidBtn     = $('generate-uuid-btn');
-      const uuidOut     = $('uuid-output');
-      const copyUuidBtn = $('copy-uuid-btn');
-      // ---- crypto helpers ----
-      // Unbiased uniform integer in [0, max) via rejection sampling.
+
+      var state = {
+        pwd: '',
+        revealed: false,
+        tokenBytes: 32,
+        themeMode: 'auto'
+      };
+
+      /* ---------- randomness: unbiased uniform integer in [0, max) ---------- */
       function randInt(max) {
-        if (max <= 0) return 0;
-        const limit = Math.floor(0x100000000 / max) * max;
-        const buf = new Uint32Array(1);
-        let n;
+        if (!(max > 0)) return 0;
+        var limit = Math.floor(0x100000000 / max) * max;
+        var buf = new Uint32Array(1);
+        var n;
         do { crypto.getRandomValues(buf); n = buf[0]; } while (n >= limit);
         return n % max;
       }
-      const pick = (str) => str.charAt(randInt(str.length));
-      function shuffle(a) {
-        for (let i = a.length - 1; i > 0; i--) {
-          const j = randInt(i + 1);
-          [a[i], a[j]] = [a[j], a[i]];
+      function pick(str) { return str.charAt(randInt(str.length)); }
+      function shuffle(arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = randInt(i + 1);
+          var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
         }
-        return a;
+        return arr;
       }
 
-      // ---- length input syncing ----
-      function clampLen(v) {
-        const n = parseInt(v, 10);
-        if (!Number.isFinite(n)) return null;
-        return Math.max(3, Math.min(64, n));
+      /* ---------- length ---------- */
+      function clampLen(value) {
+        var n = parseInt(value, 10);
+        if (!isFinite(n)) return null;
+        return Math.min(MAX_LEN, Math.max(MIN_LEN, n));
       }
-      lengthInput.addEventListener('input', () => {
-        const n = clampLen(lengthInput.value);
-        if (n != null) lengthRange.value = String(n);
-        validate();
-      });
-      lengthInput.addEventListener('blur', () => {
-        const n = clampLen(lengthInput.value);
-        if (n != null) {
-          lengthInput.value = String(n);
-          lengthRange.value = String(n);
-          validate();
+      function currentLen() {
+        var n = clampLen(els.lenInput.value);
+        return n === null ? 16 : n;
+      }
+      function syncLengthUI() {
+        var n = clampLen(els.lenInput.value);
+        var typed = els.lenInput.value.trim();
+        var out = n === null || String(n) !== typed;
+        els.lenBox.dataset.invalid = out && typed !== '' ? 'true' : 'false';
+        if (n !== null) {
+          els.lenRange.value = String(n);
+          els.lenRange.style.setProperty('--fill', ((n - MIN_LEN) / (MAX_LEN - MIN_LEN) * 100) + '%');
         }
-      });
-      lengthRange.addEventListener('input', () => {
-        lengthInput.value = lengthRange.value;
-        validate();
-      });
+        els.lenRange.disabled = n === null;
+      }
+      function normalizeLength() {
+        var n = currentLen();
+        els.lenInput.value = String(n);
+        syncLengthUI();
+      }
 
-      // ---- selection ----
-      function selectedKeys() {
-        return Object.keys(cbs).filter(k => cbs[k].checked);
+      /* ---------- character pools ---------- */
+      function classes() {
+        return {
+          lower: $('c-lower').checked,
+          upper: $('c-upper').checked,
+          digit: $('c-digit').checked,
+          symbol: $('c-symbol').checked
+        };
+      }
+      function poolFor(key, exclude) {
+        var chars = POOLS[key];
+        if (!exclude) return chars;
+        var out = '';
+        for (var i = 0; i < chars.length; i++) {
+          if (AMBIGUOUS.indexOf(chars.charAt(i)) === -1) out += chars.charAt(i);
+        }
+        return out;
       }
       function buildPool() {
-        const keys = selectedKeys();
-        const exclude = cbExclude.checked;
-        const result = {};
-        let pool = '';
-        for (const k of keys) {
-          let chars = POOLS[k];
-          if (exclude) chars = [...chars].filter(c => !AMBIGUOUS.has(c)).join('');
-          if (chars.length > 0) {
-            result[k] = chars;
-            pool += chars;
-          }
-        }
-        return { pool, perType: result, keys: Object.keys(result) };
+        var on = classes();
+        var exclude = els.exclude.checked;
+        var perType = {};
+        var keys = [];
+        var pool = '';
+        Object.keys(POOLS).forEach(function (key) {
+          if (!on[key]) return;
+          var chars = poolFor(key, exclude);
+          if (!chars) return;
+          perType[key] = chars;
+          keys.push(key);
+          pool += chars;
+        });
+        return { pool: pool, perType: perType, keys: keys, exclude: exclude };
+      }
+      function refreshCounts() {
+        var exclude = els.exclude.checked;
+        document.querySelectorAll('[data-count-for]').forEach(function (el) {
+          el.textContent = String(poolFor(el.dataset.countFor, exclude).length);
+        });
       }
 
-      function validate() {
-        const len = clampLen(lengthInput.value);
-        const lenOK = len !== null && len >= 3 && len <= 64;
-        lengthInput.style.borderColor = (lengthInput.value && !lenOK) ? 'var(--error)' : 'var(--border)';
-        const { keys } = buildPool();
-        const enough = keys.length >= 1;
-        generateBtn.disabled = !lenOK || !enough;
-        return lenOK && enough;
-      }
-
-      // ---- generators ----
+      /* ---------- generation ---------- */
       function generatePassword() {
-        clearFeedback();
-        if (!validate()) return;
-        const len = clampLen(lengthInput.value);
-        const { pool, perType, keys } = buildPool();
-        const chars = keys.map(k => pick(perType[k])); // guarantee one of each
-        while (chars.length < len) chars.push(pick(pool));
-        const pwd = shuffle(chars).join('').slice(0, len);
-        resultOut.value = pwd;
-        updateStrength(pwd, pool.length);
+        var len = currentLen();
+        var built = buildPool();
+        var keys = built.keys.slice();
+
+        els.genBtn.disabled = keys.length === 0;
+
+        if (!built.pool) {
+          state.pwd = '';
+          renderPassword();
+          return;
+        }
+        // Guarantee one char per selected class — but never more classes than
+        // the requested length (previously the extra ones were sliced away).
+        if (keys.length > len) keys = shuffle(keys).slice(0, len);
+
+        var chars = keys.map(function (key) { return pick(built.perType[key]); });
+        while (chars.length < len) chars.push(pick(built.pool));
+
+        state.pwd = shuffle(chars).join('');
+        renderPassword(built.pool.length);
       }
+
+      function renderPassword(poolSize) {
+        var pwd = state.pwd;
+        var empty = !pwd;
+        els.result.dataset.empty = empty ? 'true' : 'false';
+        els.result.dataset.hidden = empty || state.revealed ? 'false' : 'true';
+        els.result.textContent = empty ? '点击「生成密码」开始' : (state.revealed ? pwd : '•'.repeat(pwd.length));
+        els.reveal.disabled = empty;
+        els.copyPwd.disabled = empty;
+
+        if (empty) {
+          setStrength(0, 0);
+          return;
+        }
+        setStrength(pwd.length * Math.log2(poolSize || 1), poolSize || 0);
+      }
+
+      function setStrength(bits, poolSize) {
+        var level = 'none';
+        var label = '—';
+        var pct = 0;
+        if (bits > 0) {
+          if (bits < 40) { level = 'weak'; label = '弱'; }
+          else if (bits < 60) { level = 'fair'; label = '一般'; }
+          else if (bits < 80) { level = 'good'; label = '强'; }
+          else { level = 'strong'; label = '非常强'; }
+          pct = Math.max(6, Math.min(100, bits / 128 * 100));
+        }
+        els.strengthText.textContent = bits > 0 ? label + ' · ' + Math.round(bits) + ' bit' : '—';
+        els.strengthText.dataset.level = level;
+        els.meter.dataset.level = level;
+        els.meterBar.style.width = pct + '%';
+        els.meter.setAttribute('aria-valuenow', String(Math.round(pct)));
+        els.meterBits.textContent = bits > 0 ? '信息熵 ' + Math.round(bits) + ' bit' : '—';
+        els.meterPool.textContent = poolSize > 0 ? '字符集 ' + poolSize + ' 种' : '—';
+      }
+
       function generateToken() {
-        const bytes = new Uint8Array(activeBytes);
+        var bytes = new Uint8Array(state.tokenBytes);
         crypto.getRandomValues(bytes);
-        tokenOut.value = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-        clearFeedback();
+        var hex = '';
+        for (var i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+        els.tokenOut.value = hex;
       }
 
       function generateUuid() {
         if (typeof crypto.randomUUID === 'function') {
-          uuidOut.value = crypto.randomUUID();
-        } else {
-          const b = new Uint8Array(16);
-          crypto.getRandomValues(b);
-          b[6] = (b[6] & 0x0f) | 0x40;
-          b[8] = (b[8] & 0x3f) | 0x80;
-          const h = Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
-          uuidOut.value = `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
-        }
-        clearFeedback();
-      }
-
-      // ---- strength meter (Shannon entropy in bits = length * log2(poolSize)) ----
-      function updateStrength(pwd, poolSize) {
-        if (!pwd || poolSize <= 1) {
-          strengthEl.className = 'strength weak';
-          strengthLabel.textContent = '—';
-          strengthFill.style.width = '0%';
+          els.uuidOut.value = crypto.randomUUID();
           return;
         }
-        const bits = pwd.length * Math.log2(poolSize);
-        // Buckets: <40 weak, <60 fair, <80 good, ≥80 strong.
-        let level, label, pct;
-        if (bits < 40)      { level = 'weak';   label = '弱';     pct = Math.max(8, bits / 40 * 25); }
-        else if (bits < 60) { level = 'fair';   label = '一般';   pct = 25 + (bits - 40) / 20 * 25; }
-        else if (bits < 80) { level = 'good';   label = '强';     pct = 50 + (bits - 60) / 20 * 25; }
-        else                { level = 'strong'; label = '非常强'; pct = Math.min(100, 75 + (bits - 80) / 40 * 25); }
-        strengthEl.className = 'strength ' + level;
-        strengthLabel.textContent = `${label} · ${Math.round(bits)} bit`;
-        strengthFill.style.width = pct + '%';
+        var b = new Uint8Array(16);
+        crypto.getRandomValues(b);
+        b[6] = (b[6] & 0x0f) | 0x40;
+        b[8] = (b[8] & 0x3f) | 0x80;
+        var h = '';
+        for (var i = 0; i < b.length; i++) h += b[i].toString(16).padStart(2, '0');
+        els.uuidOut.value = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
       }
+      els.uuidOut = $('uuid-output');
 
-      // ---- show / hide ----
-      visBtn.addEventListener('click', () => {
-        const isPwd = resultOut.type === 'password';
-        resultOut.type = isPwd ? 'text' : 'password';
-        eyeOn.style.display  = isPwd ? 'none'  : 'block';
-        eyeOff.style.display = isPwd ? 'block' : 'none';
-      });
-
-      // ---- copy ----
-      let feedbackTimer = null;
-      function showFeedback(msg, type) {
-        feedback.textContent = msg;
-        feedback.className = 'feedback ' + (type || 'success');
-        feedback.style.opacity = '1';
-        clearTimeout(feedbackTimer);
-        feedbackTimer = setTimeout(() => { feedback.style.opacity = '0'; }, 1800);
-      }
-      function clearFeedback() {
-        feedback.textContent = '';
-        feedback.style.opacity = '0';
-      }
-      async function copyValue(el, label) {
-        const v = el.value;
-        if (!v) return;
+      /* ---------- clipboard ---------- */
+      function legacyCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:-9999px;width:1px;height:1px;opacity:0';
+        document.body.appendChild(ta);
+        var ok = false;
         try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(v);
-          } else {
-            const wasPwd = el.type === 'password';
-            if (wasPwd) el.type = 'text';
-            el.select();
-            document.execCommand('copy');
-            if (wasPwd) el.type = 'password';
-            window.getSelection().removeAllRanges();
-          }
-          showFeedback(label + ' 已复制到剪贴板!', 'success');
-        } catch (err) {
-          console.error('Copy failed', err);
-          showFeedback('复制失败，请手动复制', 'error');
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          ok = document.execCommand('copy');
+        } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+      function copyText(text) {
+        if (!text) return Promise.resolve(false);
+        if (navigator.clipboard && window.isSecureContext) {
+          // Fall through to the legacy path when the async API is denied.
+          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
         }
+        return Promise.resolve(legacyCopy(text));
       }
 
-      // ---- token byte size pills ----
-      let activeBytes = 32;
-      const pillBtns = document.querySelectorAll('.pills [data-bytes]');
-      pillBtns.forEach(b => b.addEventListener('click', () => {
-        pillBtns.forEach(x => x.classList.remove('active'));
-        b.classList.add('active');
-        activeBytes = parseInt(b.dataset.bytes, 10);
-      }));
+      var toastTimer = null;
+      function toast(message, ok) {
+        els.toastText.textContent = message;
+        els.toast.dataset.show = 'true';
+        els.toast.dataset.ok = ok === false ? 'false' : 'true';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { els.toast.dataset.show = 'false'; }, 1900);
+      }
 
-      // ---- wire-up ----
-      Object.values(cbs).forEach(cb => cb.addEventListener('change', () => {
-        validate();
-        if (resultOut.value) generatePassword();
-      }));
-      cbExclude.addEventListener('change', () => {
-        validate();
-        if (resultOut.value) generatePassword();
+      var CHECK_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+      function flashCheck(btn) {
+        if (!btn || btn.dataset.busy === '1') return;
+        var original = btn.innerHTML;
+        btn.dataset.busy = '1';
+        btn.innerHTML = CHECK_SVG;
+        setTimeout(function () {
+          btn.innerHTML = original;
+          delete btn.dataset.busy;
+        }, 1100);
+      }
+
+      function copyAndNotify(text, label, button) {
+        copyText(text).then(function (ok) {
+          toast(ok ? label + '已复制' : '复制失败，请手动选择', ok);
+          if (ok) flashCheck(button);
+        });
+      }
+
+      /* ---------- theme ---------- */
+      var media = window.matchMedia('(prefers-color-scheme: dark)');
+      var THEME_ICONS = { auto: 'icon-auto', light: 'icon-sun', dark: 'icon-moon' };
+      var THEME_LABEL = { auto: '跟随系统', light: '浅色', dark: '深色' };
+      function resolvedTheme(mode) {
+        if (mode === 'light' || mode === 'dark') return mode;
+        return media.matches ? 'dark' : 'light';
+      }
+      function applyTheme() {
+        var mode = state.themeMode;
+        var resolved = resolvedTheme(mode);
+        document.documentElement.dataset.theme = resolved;
+        Object.keys(THEME_ICONS).forEach(function (key) {
+          var el = $(THEME_ICONS[key]);
+          if (el) el.style.display = key === mode ? 'block' : 'none';
+        });
+        els.themeBtn.title = '主题：' + THEME_LABEL[mode];
+        els.themeBtn.setAttribute('aria-label', '主题：' + THEME_LABEL[mode] + '（点击切换）');
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', resolved === 'dark' ? '#080c16' : '#f4f6fb');
+      }
+      function saveTheme() {
+        try { localStorage.setItem('pa.theme', state.themeMode); } catch (e) {}
+      }
+      try {
+        var stored = localStorage.getItem('pa.theme');
+        if (stored === 'light' || stored === 'dark' || stored === 'auto') state.themeMode = stored;
+      } catch (e) {}
+      els.themeBtn.addEventListener('click', function () {
+        state.themeMode = state.themeMode === 'auto' ? 'light' : state.themeMode === 'light' ? 'dark' : 'auto';
+        saveTheme();
+        applyTheme();
+        toast('主题：' + THEME_LABEL[state.themeMode]);
       });
-      generateBtn.addEventListener('click', generatePassword);
-      copyBtn.addEventListener('click',     () => copyValue(resultOut, '密码'));
-      tokenBtn.addEventListener('click',    generateToken);
-      copyTokenBtn.addEventListener('click', () => copyValue(tokenOut, 'Token'));
-      uuidBtn.addEventListener('click',     generateUuid);
-      copyUuidBtn.addEventListener('click', () => copyValue(uuidOut, 'UUID'));
+      var onSchemeChange = function () { if (state.themeMode === 'auto') applyTheme(); };
+      if (media.addEventListener) media.addEventListener('change', onSchemeChange);
+      else if (media.addListener) media.addListener(onSchemeChange);
 
-      // Keyboard shortcuts: Enter regenerates the password unless focus is in an output field.
-      document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        const t = e.target;
-        if (t && (t.id === 'token-output' || t.id === 'uuid-output' || t.id === 'result-output')) return;
-        if (!generateBtn.disabled) {
+      /* ---------- events ---------- */
+      els.lenInput.addEventListener('input', syncLengthUI);
+      els.lenInput.addEventListener('blur', normalizeLength);
+      els.lenInput.addEventListener('change', normalizeLength);
+      els.lenRange.addEventListener('input', function () {
+        els.lenInput.value = els.lenRange.value;
+        syncLengthUI();
+        if (state.pwd) generatePassword();
+      });
+
+      document.querySelectorAll('.chips input').forEach(function (cb) {
+        cb.addEventListener('change', function () {
+          var hasPool = buildPool().pool.length > 0;
+          els.genBtn.disabled = !hasPool;
+          if (!hasPool) {
+            state.pwd = '';
+            renderPassword();
+            toast('至少选择一种字符类型', false);
+          } else if (state.pwd) {
+            generatePassword();
+          }
+        });
+      });
+
+      els.exclude.addEventListener('change', function () {
+        refreshCounts();
+        if (state.pwd) generatePassword();
+      });
+
+      els.genBtn.addEventListener('click', function () { generatePassword(); });
+      els.reveal.addEventListener('click', function () {
+        if (!state.pwd) return;
+        state.revealed = !state.revealed;
+        els.reveal.dataset.pressed = String(state.revealed);
+        els.reveal.setAttribute('aria-pressed', String(state.revealed));
+        els.reveal.title = state.revealed ? '隐藏密码' : '显示密码';
+        els.reveal.setAttribute('aria-label', state.revealed ? '隐藏密码' : '显示密码');
+        els.eyeOn.style.display = state.revealed ? 'none' : 'block';
+        els.eyeOff.style.display = state.revealed ? 'block' : 'none';
+        renderPassword(currentPoolSize());
+      });
+
+      function currentPoolSize() { return buildPool().pool.length; }
+
+      els.copyPwd.addEventListener('click', function () {
+        copyAndNotify(state.pwd, '密码', els.copyPwd);
+      });
+
+      /* token */
+      els.tokenSizes.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-bytes]');
+        if (!btn) return;
+        state.tokenBytes = parseInt(btn.dataset.bytes, 10);
+        Array.prototype.forEach.call(els.tokenSizes.querySelectorAll('button'), function (b) {
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        if (els.tokenOut.value) generateToken();
+      });
+      $('token-gen').addEventListener('click', generateToken);
+      $('token-copy').addEventListener('click', function () {
+        copyAndNotify(els.tokenOut.value, 'Token', $('token-copy'));
+      });
+      $('uuid-gen').addEventListener('click', generateUuid);
+      $('uuid-copy').addEventListener('click', function () {
+        copyAndNotify(els.uuidOut.value, 'UUID', $('uuid-copy'));
+      });
+
+      /* Enter regenerates — but only when focus is not on a control that
+         already handles Enter itself (that used to regenerate right before
+         the click, so copying produced a brand-new password). */
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        if (e.metaKey || e.ctrlKey) {
           e.preventDefault();
           generatePassword();
+          return;
         }
+        var t = e.target;
+        if (t && t.closest) {
+          if (t.closest('button, a, select, textarea, input[readonly], input[type="checkbox"], .segmented')) return;
+        }
+        if (e.repeat) return;
+        e.preventDefault();
+        generatePassword();
       });
 
-      // First load: populate everything.
-      validate();
+      /* ---------- init ---------- */
+      applyTheme();
+      refreshCounts();
+      syncLengthUI();
+      els.genBtn.disabled = buildPool().keys.length === 0;
       generatePassword();
       generateToken();
       generateUuid();
