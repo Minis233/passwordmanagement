@@ -138,6 +138,7 @@
       transition: background-color .16s, color .16s, border-color .16s;
     }
     .icon-btn:hover { background: var(--card); border-color: var(--border); color: var(--text); }
+    .icon-btn:disabled { opacity: .38; cursor: not-allowed; background: transparent; border-color: transparent; color: var(--text-soft); }
     .icon-btn svg { display: block; }
     .top-actions a.icon-btn { text-decoration: none; }
 
@@ -954,20 +955,24 @@
         var hex = '';
         for (var i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
         els.tokenOut.value = hex;
+        els.tokenOut.title = hex;
       }
 
       function generateUuid() {
+        var value;
         if (typeof crypto.randomUUID === 'function') {
-          els.uuidOut.value = crypto.randomUUID();
-          return;
+          value = crypto.randomUUID();
+        } else {
+          var b = new Uint8Array(16);
+          crypto.getRandomValues(b);
+          b[6] = (b[6] & 0x0f) | 0x40;
+          b[8] = (b[8] & 0x3f) | 0x80;
+          var h = '';
+          for (var i = 0; i < b.length; i++) h += b[i].toString(16).padStart(2, '0');
+          value = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
         }
-        var b = new Uint8Array(16);
-        crypto.getRandomValues(b);
-        b[6] = (b[6] & 0x0f) | 0x40;
-        b[8] = (b[8] & 0x3f) | 0x80;
-        var h = '';
-        for (var i = 0; i < b.length; i++) h += b[i].toString(16).padStart(2, '0');
-        els.uuidOut.value = h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+        els.uuidOut.value = value;
+        els.uuidOut.title = value;
       }
       els.uuidOut = $('uuid-output');
 
@@ -989,11 +994,22 @@
       }
       function copyText(text) {
         if (!text) return Promise.resolve(false);
-        if (navigator.clipboard && window.isSecureContext) {
-          // Fall through to the legacy path when the async API is denied.
-          return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+        var fallback = function () { return legacyCopy(text); };
+        if (!(navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext)) {
+          return Promise.resolve(fallback());
         }
-        return Promise.resolve(legacyCopy(text));
+        // Some WebViews never resolve the permission prompt for writeText();
+        // when the permission is not already granted, take the synchronous
+        // path instead of potentially hanging forever.
+        if (navigator.permissions && navigator.permissions.query) {
+          return navigator.permissions.query({ name: 'clipboard-write' }).then(function (p) {
+            if (p.state === 'granted') {
+              return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
+            }
+            return fallback();
+          }, fallback);
+        }
+        return navigator.clipboard.writeText(text).then(function () { return true; }, fallback);
       }
 
       var toastTimer = null;
@@ -1017,10 +1033,27 @@
         }, 1100);
       }
 
-      function copyAndNotify(text, label, button) {
+      function selectAll(target) {
+        if (!target) return;
+        try {
+          if (target.select && typeof target.value === 'string') {
+            target.focus();
+            target.select();
+            return;
+          }
+          var range = document.createRange();
+          range.selectNodeContents(target);
+          var sel = window.getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+        } catch (e) {}
+      }
+
+      function copyAndNotify(text, label, button, target) {
         copyText(text).then(function (ok) {
-          toast(ok ? label + '已复制' : '复制失败，请手动选择', ok);
+          toast(ok ? label + '已复制' : '复制失败，已为你选中，可手动复制', ok);
           if (ok) flashCheck(button);
+          else selectAll(target);
         });
       }
 
@@ -1107,7 +1140,7 @@
       function currentPoolSize() { return buildPool().pool.length; }
 
       els.copyPwd.addEventListener('click', function () {
-        copyAndNotify(state.pwd, '密码', els.copyPwd);
+        copyAndNotify(state.pwd, '密码', els.copyPwd, els.result);
       });
 
       /* token */
@@ -1122,11 +1155,11 @@
       });
       $('token-gen').addEventListener('click', generateToken);
       $('token-copy').addEventListener('click', function () {
-        copyAndNotify(els.tokenOut.value, 'Token', $('token-copy'));
+        copyAndNotify(els.tokenOut.value, 'Token', $('token-copy'), els.tokenOut);
       });
       $('uuid-gen').addEventListener('click', generateUuid);
       $('uuid-copy').addEventListener('click', function () {
-        copyAndNotify(els.uuidOut.value, 'UUID', $('uuid-copy'));
+        copyAndNotify(els.uuidOut.value, 'UUID', $('uuid-copy'), els.uuidOut);
       });
 
       /* Enter regenerates — but only when focus is not on a control that
